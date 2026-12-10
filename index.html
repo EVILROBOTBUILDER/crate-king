@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#0b0c14" />
+    <meta name="description" content="Crate King - an original-code box-pushing warehouse puzzle homage." />
+    <title>Crate King — Original Warehouse Puzzle</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0c14'/%3E%3Cpath fill='%23e9a84c' d='M5 6h22v20H5zm3 3v14h16V9zm2 2h12v10H10z'/%3E%3Cpath fill='%23f8d7a0' d='M14 9h4v10h-4z'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Outfit:wght@400;500;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --ink: #f3f0e6;
+        --amber: #e9a84c;
+        --gold: #ffd98a;
+        --mint: #8be0b5;
+        --panel: rgba(12, 15, 25, 0.94);
+      }
+      * { box-sizing: border-box; }
+      html, body { width: 100%; height: 100%; margin: 0; background: #06070d; color: var(--ink); overflow: hidden; font-family: Outfit, system-ui, sans-serif; }
+      body { display: grid; place-items: center; overscroll-behavior: none; touch-action: none; }
+      #app { position: relative; width: min(100vw, 150vh); height: min(100vh, 66.667vw); overflow: hidden; background: #0b0c14; box-shadow: 0 0 90px #000 inset; }
+      canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+      .hidden { display: none !important; }
+      .screen { position: absolute; inset: 0; display: grid; place-items: center; padding: clamp(12px, 3vh, 32px); background: radial-gradient(ellipse at 50% 40%, rgba(28, 24, 22, .82), rgba(3, 4, 9, .95)); }
+      .title-inner { width: min(780px, 94%); text-align: center; }
+      .kicker { margin: 0 0 6px; font-size: clamp(9px, 1.5vh, 14px); letter-spacing: .42em; color: var(--amber); font-weight: 700; }
+      .wordmark { margin: 0; font-family: Orbitron, sans-serif; font-weight: 900; font-size: clamp(38px, 9vh, 86px); line-height: .98; letter-spacing: .04em; text-shadow: 0 0 30px rgba(233, 168, 76, .35); }
+      .wordmark .a { color: var(--gold); }
+      .wordmark .b { color: var(--amber); }
+      .wordmark.small { font-size: clamp(32px, 7vh, 64px); }
+      .rule { height: 2px; margin: clamp(10px, 2vh, 20px) auto; width: min(560px, 90%); background: linear-gradient(90deg, transparent, var(--amber), var(--mint), transparent); }
+      .subtitle { margin: 0 0 10px; font-size: clamp(11px, 1.9vh, 17px); color: #c8bcae; line-height: 1.45; }
+      .btn { font-family: Orbitron, sans-serif; font-weight: 800; letter-spacing: .1em; cursor: pointer; border: 2px solid var(--amber); color: #1a1208; background: var(--amber); border-radius: 4px; padding: clamp(8px, 1.5vh, 14px) clamp(18px, 3vw, 34px); font-size: clamp(12px, 2vh, 18px); box-shadow: 0 0 24px rgba(233,168,76,.28); transition: transform .12s, filter .12s; }
+      .btn:hover, .btn:focus-visible { transform: translateY(-2px); filter: brightness(1.12); }
+      .btn.ghost { background: transparent; color: var(--ink); border-color: #6b655c; box-shadow: none; }
+      .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+      .controls { margin: clamp(9px, 1.7vh, 18px) auto 0; display: grid; gap: 4px; width: min(640px, 96%); font-size: clamp(10px, 1.6vh, 14px); color: #b6ad9f; }
+      .controls div { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; }
+      kbd { font-family: Orbitron, sans-serif; font-size: .88em; background: #24202a; border: 1px solid #4a4147; border-bottom-width: 3px; border-radius: 4px; padding: 2px 7px; color: #f0e4d2; }
+      .level-pick { margin: clamp(10px, 1.8vh, 18px) auto 0; }
+      .level-pick h3 { margin: 0 0 6px; font-family: Orbitron, sans-serif; color: var(--mint); letter-spacing: .22em; font-size: clamp(9px, 1.4vh, 13px); }
+      #level-buttons { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; }
+      .level-btn { width: clamp(32px, 4.4vh, 42px); height: clamp(32px, 4.4vh, 42px); border-radius: 4px; border: 1px solid #66563f; background: rgba(233,168,76,.12); color: var(--gold); font-family: Orbitron, sans-serif; font-weight: 800; cursor: pointer; }
+      .level-btn:hover { background: rgba(233,168,76,.3); }
+      .note { margin: 9px 0 0; font-size: clamp(8px, 1.2vh, 11px); color: #958d83; }
+      .credits { margin: 9px 0 0; font-size: clamp(8px, 1.2vh, 11px); color: #7c756e; }
+      #hud { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: flex-start; justify-content: space-between; padding: clamp(8px, 1.6vh, 16px) clamp(10px, 2vw, 24px); font-family: Orbitron, sans-serif; pointer-events: none; }
+      .stat { display: flex; flex-direction: column; gap: 2px; }
+      .stat.label { font-size: clamp(8px, 1.3vh, 11px); letter-spacing: .2em; color: #b2a698; }
+      .stat.value { font-size: clamp(14px, 2.6vh, 24px); font-weight: 800; color: var(--ink); text-shadow: 0 0 14px rgba(233,168,76,.3); }
+      .hud-right { display: flex; gap: clamp(10px, 2vw, 22px); align-items: center; }
+      .hud-btns { display: flex; gap: 8px; pointer-events: auto; }
+      .icon-btn { width: clamp(30px, 4.6vh, 42px); height: clamp(30px, 4.6vh, 42px); border-radius: 4px; border: 1px solid #6b5a42; background: rgba(14,17,27,.84); color: #f0d8b2; cursor: pointer; font-family: Orbitron, sans-serif; font-size: clamp(11px, 1.7vh, 15px); }
+      .panel { width: min(580px, 94%); background: var(--panel); border: 1px solid #4b4136; border-radius: 8px; padding: clamp(16px, 3vh, 30px); text-align: center; box-shadow: 0 20px 70px rgba(0,0,0,.6); }
+      .panel h2 { margin: 0 0 10px; font-family: Orbitron, sans-serif; color: var(--amber); letter-spacing: .12em; font-size: clamp(20px, 4vh, 36px); }
+      .panel p, .panel li { font-size: clamp(12px, 1.9vh, 16px); color: #d2c8ba; line-height: 1.5; }
+      .panel ul { text-align: left; padding-left: 1.2em; margin: 8px 0 16px; }
+      .stats { display: flex; justify-content: center; gap: clamp(12px, 4vw, 46px); margin: clamp(10px, 2vh, 22px) 0; }
+      .stat.value.big { font-size: clamp(22px, 4.4vh, 40px); color: var(--gold); }
+      .banner { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; background: rgba(4,5,10,.55); }
+      .banner h2 { margin: 0; font-family: Orbitron, sans-serif; font-size: clamp(30px, 7vh, 64px); color: var(--gold); text-shadow: 0 0 28px rgba(233,168,76,.45); letter-spacing: .08em; }
+      .banner p { margin: 8px 0 0; font-size: clamp(12px, 2vh, 18px); color: #f0e4d2; }
+      #touch-pad { position: absolute; left: clamp(10px, 2vw, 26px); bottom: clamp(10px, 2vh, 24px); display: none; grid-template-columns: repeat(3, clamp(38px, 6vh, 58px)); grid-template-rows: repeat(3, clamp(38px, 6vh, 58px)); gap: 4px; }
+      .pad-btn { border: 1px solid #8a704e; background: rgba(20,20,26,.78); color: var(--gold); border-radius: 8px; font-family: Orbitron, sans-serif; font-size: clamp(13px, 2vh, 20px); touch-action: none; }
+      .pad-btn:active { background: rgba(233,168,76,.4); }
+      #touch-undo { position: absolute; right: clamp(10px, 2vw, 26px); bottom: clamp(10px, 2vh, 24px); display: none; width: clamp(56px, 8vh, 78px); height: clamp(56px, 8vh, 78px); border-radius: 50%; border: 2px solid var(--mint); background: rgba(139,224,181,.14); color: var(--mint); font-family: Orbitron, sans-serif; font-weight: 900; font-size: clamp(11px, 1.7vh, 15px); touch-action: none; }
+      #warn { position: absolute; left: 50%; bottom: clamp(8px, 2vh, 20px); transform: translateX(-50%); font-size: clamp(9px, 1.5vh, 13px); color: #ff9b83; background: rgba(10,8,12,.8); border: 1px solid #7a3e36; border-radius: 4px; padding: 4px 10px; pointer-events: none; white-space: nowrap; }
+      @media (pointer: coarse), (max-width: 720px) {
+        #touch-pad { display: grid; }
+        #touch-undo { display: block; }
+        .controls { font-size: 10px; }
+        .credits { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" aria-label="Crate King warehouse puzzle screen"></canvas>
+
+      <div id="hud" class="hidden">
+        <div class="stat"><span class="stat label">FLOOR</span><span id="hud-level" class="stat value">1</span></div>
+        <div class="stat"><span class="stat label">MOVES / PAR</span><span id="hud-moves" class="stat value">0/0</span></div>
+        <div class="stat"><span class="stat label">PUSHES</span><span id="hud-pushes" class="stat value">0</span></div>
+        <div class="hud-right">
+          <div class="stat"><span class="stat label">SCORE</span><span id="hud-score" class="stat value">0</span></div>
+          <div class="hud-btns">
+            <button id="btn-undo" class="icon-btn" aria-label="Undo move" title="Undo (U)">UN</button>
+            <button id="btn-mute" class="icon-btn" aria-label="Toggle sound" title="Mute (M)">♪</button>
+            <button id="btn-pause" class="icon-btn" aria-label="Pause" title="Pause (P)">II</button>
+          </div>
+        </div>
+      </div>
+
+      <section id="screen-title" class="screen">
+        <div class="title-inner">
+          <p class="kicker">AN ORIGINAL-CODE WAREHOUSE PUZZLE</p>
+          <h1 class="wordmark"><span class="a">CRATE</span> <span class="b">KING</span></h1>
+          <div class="rule"></div>
+          <p class="subtitle">Every crate has its mark. Shove them onto the glowing squares, one at a time —<br />and never trap a crate where it cannot be pulled back.</p>
+          <div class="btn-row">
+            <button id="btn-play" class="btn">START SHIFT</button>
+            <button id="btn-how" class="btn ghost">HOW TO PLAY</button>
+          </div>
+          <div class="controls">
+            <div><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk &amp; push · touch D-pad</div>
+            <div><kbd>U</kbd> undo · <kbd>R</kbd> restart · <kbd>P</kbd> pause · <kbd>M</kbd> mute</div>
+          </div>
+          <div class="level-pick"><h3>SELECT unlocked floor</h3><div id="level-buttons"></div></div>
+          <p class="note">Deadlock help: corner traps are flagged; other unreachable configurations are not detected.</p>
+          <p class="credits">Original code, original tile art, synthesized sound. No copied sprites, names or audio.</p>
+        </div>
+      </section>
+
+      <section id="screen-how" class="screen hidden">
+        <div class="panel">
+          <h2>How to play</h2>
+          <ul>
+            <li>Walk with the arrow keys, WASD, or the touch D-pad. You move one square at a time.</li>
+            <li>Walk into a crate to push it. You can never pull one, so plan your approach before shoving.</li>
+            <li>Fill every glowing goal square to clear the floor. Clearing under par pays an efficiency bonus.</li>
+            <li><kbd>U</kbd> undoes a step, <kbd>R</kbd> restarts the floor, <kbd>P</kbd> pauses, <kbd>M</kbd> mutes.</li>
+            <li>A crate wedged into a corner away from a goal is flagged as stuck — undo or restart.</li>
+          </ul>
+          <button id="btn-how-back" class="btn">BACK</button>
+        </div>
+      </section>
+
+      <section id="screen-pause" class="screen hidden">
+        <div class="panel">
+          <h2>SHIFT PAUSED</h2>
+          <p>The warehouse can wait.</p>
+          <div class="btn-row">
+            <button id="btn-resume" class="btn">RESUME</button>
+            <button id="btn-pause-restart" class="btn ghost">RESTART</button>
+            <button id="btn-pause-title" class="btn ghost">TITLE</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-win" class="screen hidden">
+        <div class="title-inner">
+          <p class="kicker">EVERY FLOOR CLEARED</p>
+          <h1 class="wordmark small"><span class="a">CRATE</span> <span class="b">KING</span></h1>
+          <div class="stats">
+            <div class="stat"><span class="stat label">FINAL SCORE</span><span id="final-score" class="stat value big">0</span></div>
+          </div>
+          <p class="subtitle">The warehouse is in perfect order. Long live the king of crates.</p>
+          <div class="btn-row"><button id="btn-win-title" class="btn">TITLE</button></div>
+        </div>
+      </section>
+
+      <div id="banner" class="banner hidden"><h2 id="banner-title">FLOOR CLEAR</h2><p id="banner-sub"></p></div>
+      <div id="warn" class="hidden">CRATE STUCK IN CORNER — UNDO OR RESTART</div>
+      <div id="touch-pad">
+        <span></span><button id="touch-up" class="pad-btn" aria-label="Move up">↑</button><span></span>
+        <button id="touch-left" class="pad-btn" aria-label="Move left">←</button><button id="touch-down" class="pad-btn" aria-label="Move down">↓</button><button id="touch-right" class="pad-btn" aria-label="Move right">→</button>
+      </div>
+      <button id="touch-undo" aria-label="Undo">UNDO</button>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
